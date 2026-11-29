@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wearmé — wear more, buy less</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ec4899">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wearmé">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="logo">
+      <span class="logo-text">Wearmé</span>
+    </div>
+    <p class="slogan">wear more, buy less</p>
+  </header>
+
+  <nav class="site-nav" aria-label="Main">
+    <a href="#add">Add</a>
+    <a href="#clothes">Clothes</a>
+    <a href="#impact">Impact</a>
+    <a href="#rarely-used">Rarely used</a>
+    <a href="#planner">Planner</a>
+  </nav>
+
+  <main class="main-content">
+
+    <!-- Intro stays at the top so the app still explains itself -->
+    <section class="welcome-card">
+      <h1>Your digital wardrobe</h1>
+      <p>
+        Add each item you own. Photos help you remember what you already have
+        before buying something new.
+      </p>
+    </section>
+
+    
+    <section class="welcome-card" id="add">
+      <h2>Add a clothing item</h2>
+
+      <form id="addItemForm">
+        <label class="field">
+          Name
+          <input type="text" id="itemName" name="name" required placeholder="e.g. Blue jeans">
+        </label>
+
+        <label class="field">
+          Category
+          <!-- Options are filled by JavaScript from js/categories.js -->
+          <select id="itemCategory" name="category" required>
+            <option value="">Choose a category</option>
+          </select>
+        </label>
+
+        <!-- This line updates when you pick a category -->
+        <p id="waterHint" class="hint"></p>
+
+        <label class="field">
+          Photo
+          <!-- accept="image/*" means only image files (jpg, png, etc.) -->
+          <input type="file" id="itemPhoto" name="photo" accept="image/*" required>
+        </label>
+        <p class="hint">Photos are shrunk automatically so more clothes can fit in the browser.</p>
+
+        <img id="photoPreview" class="photo-preview" alt="Photo preview" hidden>
+
+        <label class="field">
+          Price (optional)
+          <input type="number" id="itemPrice" name="price" min="0" step="0.01" placeholder="0.00">
+        </label>
+
+        <button type="submit" class="btn btn-primary">Add to wardrobe</button>
+      </form>
+    </section>
+
+    <!-- JavaScript will put clothing cards inside this empty box -->
+    <section class="welcome-card" id="clothes">
+      <h2>My clothes</h2>
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+    </section>
+
+    <section class="welcome-card" id="impact">
+      <h2>Wardrobe impact</h2>
+      <p>
+        These numbers use your category estimates. They help you see the water
+        and money already in clothes you own — before buying more.
+      </p>
+      <div id="impactStats" class="impact-stats"></div>
+    </section>
+
+    <section class="welcome-card" id="rarely-used">
+      <h2>Rarely used</h2>
+      <p>
+        Items worn fewer than 3 times. Reuse, sell, or donate them.
+      </p>
+      <div id="rarelyUsedList" class="wardrobe-grid"></div>
+    </section>
+
+    <section class="welcome-card" id="planner">
+      <h2>Weekly outfit planner</h2>
+      <p>
+        For each day choose one top and one bottom. Outerwear and accessories
+        are optional — skip them if you do not want them that day.
+        On a phone, swipe sideways to see every day.
+      </p>
+      <div id="weekPlanner" class="week-planner"></div>
+    </section>
+
+  </main>
+
+  <script src="js/categories.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

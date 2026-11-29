@@ -1,0 +1,18 @@
+{
+  "name": "Wearmé",
+  "short_name": "Wearmé",
+  "description": "wear more, buy less — organise your wardrobe",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#ec4899",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
