@@ -1,394 +1,240 @@
-/* ============================================
-   WEARMÉ — Design System
-   ============================================
-   CSS variables (custom properties) let us define
-   colours once and reuse them everywhere. If you
-   want to change teal later, you only edit one line.
-   ============================================ */
-
-:root {
-  /* Backgrounds */
-  --color-bg-dark: #121212;        /* dark grey-black — main background */
-  --color-bg-card: #1e1e1e;        /* slightly lighter grey for cards */
-  --color-bg-card-hover: #2d2d2d;  /* grey when hovering cards (used later) */
-
-  /* Text */
-  --color-text: #f5f0eb;           /* off-white — main text */
-  --color-text-muted: #a8a8a8;     /* soft grey for subtitles */
-
-  /* Accent */
-  --color-pink: #ec4899;           /* main accent — logo, buttons */
-  --color-hot-pink: #ff1493;       /* bright hot pink — headings */
-  --color-teal: #2a9d8f;           /* kept for borders/highlights later */
-  --color-teal-light: #3dbdb0;
-  --color-teal-dark: #1f7a6f;
-
-  /* Spacing & shape */
-  --radius: 12px;
-  --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-}
-
-/* Reset: browsers add default margins/padding — we remove them
-   so our layout starts from a clean slate. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  background-color: var(--color-bg-dark);
-  color: var(--color-teal);
-  min-height: 100vh;
-  line-height: 1.6;
-}
-
-/* ---- Header & Logo ---- */
-
-.site-header {
-  text-align: center;
-  padding: 2.5rem 1.5rem 1rem;
-}
-
-.logo {
-  display: inline-block;
-  padding: 0.2rem 1.6rem;
-  border-radius: var(--radius);
-  background-color: var(--color-pink);
-  box-shadow: var(--shadow);
-}
-
-.logo-text {
-  font-size: 2.4rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--color-text);
-}
-
-.slogan {
-  margin-top: 0.75rem;
-  font-size: 0.95rem;
-  font-style: italic;
-  color: var(--color-teal-light);
-  letter-spacing: 0.08em;
-  text-transform: lowercase;
-}
-
-/* ---- Navigation ---- */
-
-.site-nav {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background-color: rgba(18, 18, 18, 0.95);
-  border-bottom: 1px solid rgba(42, 157, 143, 0.25);
-}
-
-.site-nav a {
-  color: var(--color-text);
-  text-decoration: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  background-color: #1e1e1e;
-  border: 1px solid rgba(236, 72, 153, 0.35);
-}
-
-.welcome-card[id] {
-  scroll-margin-top: 4rem;
-}
-
-/* ---- Main content ---- */
-
-.main-content {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 1.5rem 1.5rem 3rem;
-}
-
-.welcome-card {
-  background-color: var(--color-bg-card);
-  border-radius: var(--radius);
-  padding: 2rem;
-  box-shadow: var(--shadow);
-  border: 1px solid rgba(42, 157, 143, 0.15);
-}
-
-.welcome-card h1 {
-  font-size: 1.5rem;
-  margin-bottom: 0.75rem;
-  color: var(--color-hot-pink);
-}
-
-.welcome-card p {
-  color: var(--color-teal);
-  margin-bottom: 1.5rem;
-  font-size: 0.95rem;
-}
-
-.welcome-card h2 {
-  font-size: 1.2rem;
-  margin-bottom: 1rem;
-  color: var(--color-hot-pink);
-}
-
-.welcome-card + .welcome-card {
-  margin-top: 1.25rem;
-}
-
-/* ---- Form fields ---- */
-
-.field {
-  display: block;
-  margin-bottom: 1rem;
-  color: var(--color-teal-light);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.field input,
-.field select {
-  display: block;
-  width: 100%;
-  margin-top: 0.4rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid rgba(42, 157, 143, 0.35);
-  border-radius: var(--radius);
-  background-color: #161616;
-  color: var(--color-text);
-  font-size: 1rem;
-}
-
-/* Hide the up/down arrows on the price box */
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type="number"] {
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-.hint {
-  min-height: 1.4em;
-  margin: -0.4rem 0 1rem;
-  font-size: 0.85rem;
-  color: var(--color-teal);
-}
-
-.photo-preview {
-  display: block;
-  width: 160px;
-  height: auto;
-  max-height: 200px;
-  object-fit: contain;
-  background-color: #111;
-  border-radius: var(--radius);
-  margin-bottom: 1rem;
-}
-
-/* ---- Wardrobe cards ---- */
-
-.wardrobe-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 1rem;
-}
-
-.empty-state {
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-}
-
-.item-card {
-  background-color: #161616;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid rgba(42, 157, 143, 0.15);
-}
-
-.item-card img {
-  width: 100%;
-  height: auto;
-  max-height: 200px;
-  object-fit: contain;
-  display: block;
-  background-color: #111;
-}
-
-.item-card-body {
-  padding: 0.75rem;
-}
-
-.item-card h3 {
-  font-size: 0.95rem;
-  color: var(--color-text);
-  margin-bottom: 0.25rem;
-}
-
-.item-card p {
-  margin-bottom: 0.35rem;
-  font-size: 0.8rem;
-}
-
-.btn-delete {
-  margin-top: 0.4rem;
-  margin-right: 0.35rem;
-  padding: 0.4rem 0.7rem;
-  font-size: 0.8rem;
-  background-color: transparent;
-  color: var(--color-pink);
-  border: 1px solid var(--color-pink);
-}
-
-.impact-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-}
-
-.stat-box {
-  background-color: #161616;
-  border-radius: var(--radius);
-  padding: 1rem;
-  border: 1px solid rgba(42, 157, 143, 0.2);
-}
-
-.stat-box p {
-  margin-bottom: 0.25rem;
-  font-size: 0.8rem;
-  color: var(--color-teal-light);
-}
-
-.stat-box strong {
-  display: block;
-  font-size: 1.35rem;
-  color: var(--color-hot-pink);
-}
-
-/* ---- Weekly planner ---- */
-
-.week-planner {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(160px, 1fr));
-  gap: 0.75rem;
-  overflow-x: auto;
-}
-
-.day-card {
-  margin-bottom: 0;
-  padding: 0.75rem;
-  background-color: #161616;
-  border-radius: var(--radius);
-  border: 1px solid rgba(42, 157, 143, 0.15);
-  min-width: 160px;
-}
-
-.day-card h3 {
-  color: var(--color-text);
-  font-size: 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.slot-list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.outfit-pick {
-  position: relative;
-}
-
-.outfit-slot select {
-  width: 100%;
-  padding: 0.4rem 0.45rem;
-  border: 1px solid rgba(42, 157, 143, 0.35);
-  border-radius: var(--radius);
   background-color: #121212;
-  color: var(--color-text);
-  font-size: 0.75rem;
+  color: #2a9d8f;
+}
+.header {
+text-align: center;
+}
+.logo {
+    display: inline-block;
+    padding: 0.4rem 1.6rem;
+    background-color: #ec4899;
+    border-radius: 12px;
+    color: #f5f0eb;
+}
+.slogan {
+  font-style: italic;
+}
+.info {
+    background-color: #1e1e1e;
+    border: 1px solid #2a9d8f;
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 520px;
+    margin: 1.5rem auto;
 }
 
-.outfit-slot img {
+.info h2 {
+    color: #ff1493;
+}
+
+.info p {
+    color: #f5f0eb;
+}
+.info label {
+    display: block;
+    margin-top: 1rem;
+}
+
+.info input,
+.info select {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem;
+    background-color: #121212;
+    color: #f5f0eb;
+    border: 1px solid #2a9d8f;
+    border-radius: 12px;
+}
+
+.button {
+    display: block;
+    margin-top: 1.2rem;
+    background-color: #ec4899;
+    color: #f5f0eb;
+    cursor: pointer;
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 12px;
+}
+.wardrobe {
+    color: #2a9d8f;
+    max-width: 520px;
+    margin: 1.5rem auto;
+    background-color: #1e1e1e;
+    border: 1px solid #2a9d8f;
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+
+.wardrobe h2 {
+    color: #ff1493;
+    margin-bottom: 1rem;
+}
+
+.drawer {
+    margin-top: 0.75rem;
+}
+
+.drawer-button {
+    width: 100%;
+    text-align: left;
+    background-color: #121212;
+    color: #ff1493;
+    border: 1px solid #2a9d8f;
+    border-radius: 12px;
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.drawer-panel {
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.drawer.open .drawer-panel {
+    display: grid;
+}
+
+.cloth {
+    text-align: center;
+}
+
+.cloth img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    background-color: #111;
+    border-radius: 12px;
+}
+
+.cloth p {
+    margin: 0.4rem 0 0;
+    color: #f5f0eb;
+    font-size: 0.9rem;
+}
+.header .button {
+  display: inline-block;
+}
+.planner {
+    display: none;
+    max-width: 1100px;
+    margin: 1.5rem auto;
+    background-color: #1e1e1e;
+    border: 1px solid #2a9d8f;
+    border-radius: 12px;
+    padding: 1.5rem;
+}
+.planner h2 {
+  color: #ff1493;
+  margin-bottom: 1rem;
+}
+body.planner-open .info,
+body.planner-open .wardrobe,
+body.planner-open #open_planner {
+  display: none;
+}
+
+body.planner-open .planner {
+  display: block;
+}
+#week_plan {
+    display: grid;
+    margin-top: 0.75rem;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.75rem;
+}
+.day{
+  background-color: #121212;
+  border: 1px solid #2a9d8f;
+  border-radius: 12px;
+  padding: 0.6rem;
+  color: #f5f0eb;
+  text-align: center; 
+}
+.day p {
+  margin: 0 0 0.5rem;
+  color: #ff1493;
+  font-weight: 700;
+}
+
+.place {
+  display: block;
   width: 100%;
-  height: auto;
-  max-height: 200px;
+  margin-top: 0.4rem;
+  padding: 0.4rem;
+  background-color: #1e1e1e;
+  color: #f5f0eb;
+  border: 1px solid #2a9d8f;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.place img {
+  width: 100%;
+  height: 72px;
   object-fit: contain;
-  object-position: center;
+  display: block;
   background-color: #111;
   border-radius: 8px;
-  display: block;
 }
 
-/* After a choice: only the photo is visible. The dropdown is invisible
-   on top of the photo so you can still click to pick something else. */
-.outfit-slot--chosen select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 1rem;
+#picker:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  align-items: center;
 }
 
-.outfit-slot label {
-  display: block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--color-teal-light);
-  margin-bottom: 0.3rem;
+#picker p {
+  width: 100%;
+  margin: 0;
+  color: #f5f0eb;
 }
 
-/* ---- Buttons ---- */
-
-.btn {
-  display: inline-block;
-  padding: 0.75rem 1.75rem;
-  border: none;
-  border-radius: var(--radius);
-  font-size: 1rem;
-  font-weight: 600;
+.choice {
+  background-color: #121212;
+  border: 1px solid #2a9d8f;
+  border-radius: 12px;
+  padding: 0.3rem;
   cursor: pointer;
 }
 
-.btn-primary {
-  background-color: var(--color-pink);
-  color: var(--color-text);
+.choice img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  display: block;
+  background-color: #111;
+  border-radius: 8px;
 }
 
-/* ---- Phone / small screens ---- */
-@media (max-width: 700px) {
-  .logo-text {
-    font-size: 1.8rem;
-  }
+.choice-clear {
+  background-color: #1e1e1e;
+  color: #f5f0eb;
+  border: 1px solid #2a9d8f;
+  border-radius: 12px;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+}
 
-  .main-content {
-    padding: 1rem 0.85rem 5rem;
-  }
-
-  .welcome-card {
-    padding: 1.25rem;
-  }
-
-  .wardrobe-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
-
-  .week-planner {
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
-  }
+.delete {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.35rem;
+  background-color: transparent;
+  color: #f5f0eb;
+  border: 1px solid #ec4899;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
 }

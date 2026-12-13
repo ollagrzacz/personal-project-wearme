@@ -1,494 +1,525 @@
-/**
- * WEARMÉ — Main Application Script (Phase 2)
- * ------------------------------------------
- * This file:
- * 1. Fills the category dropdown from CATEGORIES
- * 2. Saves new clothes into localStorage (the browser's mini-database)
- * 3. Shows the wardrobe on the page
- *
- * localStorage only stores TEXT. Photos are turned into a long text
- * string (a data URL) so they can be saved too.
- */
+let clothes = [];
 
-const STORAGE_KEY = "wearme-wardrobe";
-const PLAN_KEY = "wearme-week-plan";
-const RARELY_USED_MAX = 3;
-const MAX_PHOTO_SIDE = 800;
-const PHOTO_QUALITY = 0.72;
+let WATER = {
+  "Tops": 2700,
+  "t-shirts": 2700,
+  "Longsleeves": 3000,
+  "Bottoms": 3000,
+  "Shorts": 2500,
+  "Skirts": 2500,
+  "Jeans": 7250,
+  "Hoodies": 3350,
+  "Outerwear": 7000,
+  "Shoes": 5000,
+  "bags": 8000,
+  "Accessories": null,
+  "Other": null
+};
 
-const DAYS = [
-  { id: "monday", label: "Monday" },
-  { id: "tuesday", label: "Tuesday" },
-  { id: "wednesday", label: "Wednesday" },
-  { id: "thursday", label: "Thursday" },
-  { id: "friday", label: "Friday" },
-  { id: "saturday", label: "Saturday" },
-  { id: "sunday", label: "Sunday" },
-];
+document.addEventListener("DOMContentLoaded", function () {
+  let form = document.getElementById("add_form");
+  let categorySelect = document.getElementById("item_category");
+  let saved = localStorage.getItem("wearme-clothes");
 
-const OUTFIT_SLOTS = [
-  {
-    id: "top",
-    label: "Top (required)",
-    optional: false,
-    categories: ["t-shirt", "longsleeve", "hoodie", "dress", "sweaters"],
-  },
-  {
-    id: "bottom",
-    label: "Bottom (required)",
-    optional: false,
-    categories: ["shorts", "sweatpants", "jeans"],
-  },
-  {
-    id: "outerwear",
-    label: "Outerwear (optional)",
-    optional: true,
-    categories: ["outerwear", "hoodie"],
-  },
-  {
-    id: "accessories",
-    label: "Accessories (optional)",
-    optional: true,
-    categories: ["accessories"],
-  },
-];
-
-document.addEventListener("DOMContentLoaded", () => {
-  fillCategoryDropdown();
-  setupForm();
-  setupPlanner();
-  shrinkSavedPhotos(showWardrobe);
-  setupAppInstall();
-});
-
-function setupAppInstall() {
-  if (!("serviceWorker" in navigator)) {
-    return;
+  if (saved) {
+    clothes = JSON.parse(saved);
   }
 
-  navigator.serviceWorker.register("./sw.js").catch(() => {
-    // Install-as-app only works from http:// or https://, not from a file:// double-click.
-  });
-}
+  ensureIds();
+  loadPlan();
+  showWardrobe();
+  showWaterHint();
 
-function fillCategoryDropdown() {
-  const select = document.getElementById("itemCategory");
+  categorySelect.addEventListener("change", showWaterHint);
 
-  CATEGORIES.forEach((category) => {
-    const option = document.createElement("option");
-    option.value = category.id;
-    option.textContent = category.label;
-    select.appendChild(option);
-  });
-
-  select.addEventListener("change", () => {
-    const hint = document.getElementById("waterHint");
-    const category = findCategory(select.value);
-
-    if (!category) {
-      hint.textContent = "";
-      return;
-    }
-
-    hint.textContent = "Estimated water used to make this: " + category.waterLiters + " litres";
-  });
-}
-
-function findCategory(id) {
-  return CATEGORIES.find((category) => category.id === id);
-}
-
-function setupForm() {
-  const form = document.getElementById("addItemForm");
-  const photoInput = document.getElementById("itemPhoto");
-  const preview = document.getElementById("photoPreview");
-
-  photoInput.addEventListener("change", () => {
-    const file = photoInput.files[0];
-    if (!file) {
-      preview.hidden = true;
-      return;
-    }
-
-    compressPhoto(file, (smallPhoto) => {
-      preview.src = smallPhoto;
-      preview.hidden = false;
-    });
-  });
-
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    const name = document.getElementById("itemName").value.trim();
-    const categoryId = document.getElementById("itemCategory").value;
-    const priceValue = document.getElementById("itemPrice").value;
-    const file = photoInput.files[0];
-    const category = findCategory(categoryId);
+    let name = document.getElementById("item_name").value;
+    let category = categorySelect.selectedOptions[0].text;
+    let priceText = document.getElementById("item_price").value;
+    let price = null;
 
-    if (!name || !category || !file) {
+    if (priceText !== "") {
+      price = Number(priceText);
+    }
+    let photo = document.getElementById("item_photo").files[0];
+
+    if (!photo) {
       return;
     }
 
-    compressPhoto(file, (smallPhoto) => {
-      const item = {
-        id: Date.now().toString(),
+    let reader = new FileReader();
+
+    reader.onload = function () {
+      clothes.push({
+        id: "c" + Date.now(),
         name: name,
-        categoryId: category.id,
-        categoryLabel: category.label,
-        waterLiters: category.waterLiters,
-        photo: smallPhoto,
-        price: priceValue === "" ? null : Number(priceValue),
-        timesWorn: 0,
-      };
-
-      const wardrobe = loadWardrobe();
-      wardrobe.push(item);
-      const saved = saveWardrobe(wardrobe);
-
-      if (!saved) {
-        return;
-      }
-
+        photo: reader.result,
+        category: category,
+        water: waterFor(category),
+        price: price
+      });
+      localStorage.setItem("wearme-clothes", JSON.stringify(clothes));
       showWardrobe();
       form.reset();
-      preview.hidden = true;
-      document.getElementById("waterHint").textContent = "";
-    });
+      showWaterHint();
+    };
+
+    reader.readAsDataURL(photo);
   });
+
+  let openPlanner = document.getElementById("open_planner");
+  let backHome = document.getElementById("back_home");
+
+  openPlanner.addEventListener("click", function () {
+    document.body.classList.add("planner-open");
+  });
+
+  backHome.addEventListener("click", function () {
+    document.body.classList.remove("planner-open");
+  });
+
+  setupPlanner();
+});
+
+function waterFor(category) {
+  if (WATER[category] === undefined) {
+    return null;
+  }
+  return WATER[category];
 }
 
-function compressPhoto(file, callback) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    shrinkDataUrl(reader.result, callback);
-  };
-  reader.readAsDataURL(file);
+function waterText(litres) {
+  if (litres === null || litres === undefined) {
+    return "Water: not estimated";
+  }
+  return litres + " L";
 }
 
-function shrinkDataUrl(dataUrl, callback) {
-  const image = new Image();
-  image.onload = () => {
-    let width = image.width;
-    let height = image.height;
+function showWaterHint() {
+  let hint = document.getElementById("water_hint");
+  let categorySelect = document.getElementById("item_category");
 
-    if (width > MAX_PHOTO_SIDE) {
-      height = Math.round((height * MAX_PHOTO_SIDE) / width);
-      width = MAX_PHOTO_SIDE;
-    }
-    if (height > MAX_PHOTO_SIDE) {
-      width = Math.round((width * MAX_PHOTO_SIDE) / height);
-      height = MAX_PHOTO_SIDE;
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d").drawImage(image, 0, 0, width, height);
-    callback(canvas.toDataURL("image/jpeg", PHOTO_QUALITY));
-  };
-  image.src = dataUrl;
-}
-
-function shrinkSavedPhotos(done) {
-  const wardrobe = loadWardrobe();
-  const tooBig = wardrobe.filter((item) => item.photo && item.photo.length > 200000);
-
-  if (tooBig.length === 0) {
-    done();
+  if (!hint || !categorySelect) {
     return;
   }
 
-  let left = tooBig.length;
-  tooBig.forEach((item) => {
-    shrinkDataUrl(item.photo, (smallPhoto) => {
-      item.photo = smallPhoto;
-      left -= 1;
-      if (left === 0) {
-        saveWardrobe(wardrobe);
-        done();
-      }
-    });
+  let category = categorySelect.selectedOptions[0].text;
+  hint.textContent = category + ": " + waterText(waterFor(category));
+}
+
+let DRAWERS = [
+  { name: "Shirts", categories: ["Tops", "t-shirts", "Longsleeves"] },
+  { name: "Pants", categories: ["Bottoms", "Jeans", "Shorts", "Skirts"] },
+  { name: "Hoodies", categories: ["Hoodies"] },
+  { name: "Outerwear", categories: ["Outerwear"] },
+  { name: "Shoes", categories: ["Shoes"] },
+  { name: "Bags", categories: ["bags"] },
+  { name: "Accessories", categories: ["Accessories"] },
+  { name: "Other", categories: ["Other"] }
+];
+
+function drawerName(category) {
+  let found = DRAWERS.find(function (drawer) {
+    return drawer.categories.indexOf(category) !== -1;
   });
-}
-
-function loadWardrobe() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) {
-    return [];
+  if (!found) {
+    return "Other";
   }
-  return JSON.parse(saved);
-}
-
-function saveWardrobe(wardrobe) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobe));
-    return true;
-  } catch (error) {
-    alert("The browser is full. Delete a few items, then try again. New photos are already shrunk so more clothes can fit.");
-    return false;
-  }
+  return found.name;
 }
 
 function showWardrobe() {
-  const grid = document.getElementById("wardrobeGrid");
-  const wardrobe = loadWardrobe();
+  let list = document.getElementById("clothes_list");
+  list.innerHTML = "";
+  let counts = wearCounts();
 
-  grid.innerHTML = "";
-
-  if (wardrobe.length === 0) {
-    grid.innerHTML = '<p class="empty-state">No clothes yet. Add your first item above.</p>';
-    showPlanner();
-    showImpact();
-    return;
-  }
-
-  wardrobe.forEach((item) => {
-    const card = document.createElement("article");
-    card.className = "item-card";
-
-    const priceText = item.price === null ? "No price added" : item.price + " zł";
-
-    const worn = item.timesWorn || 0;
-
-    card.innerHTML =
-      '<img src="' + item.photo + '" alt="' + item.name + '">' +
-      '<div class="item-card-body">' +
-        "<h3>" + item.name + "</h3>" +
-        "<p>" + item.categoryLabel + "</p>" +
-        "<p>" + item.waterLiters + " L water</p>" +
-        "<p>" + priceText + "</p>" +
-        "<p>Worn " + worn + " time" + (worn === 1 ? "" : "s") + "</p>" +
-        '<button type="button" class="btn btn-delete" data-id="' + item.id + '">Delete</button>' +
-      "</div>";
-
-    grid.appendChild(card);
-  });
-
-  grid.querySelectorAll(".btn-delete").forEach((button) => {
-    button.addEventListener("click", () => {
-      deleteItem(button.dataset.id);
+  DRAWERS.forEach(function (drawer) {
+    let items = clothes.filter(function (item) {
+      return drawerName(item.category) === drawer.name;
     });
+
+    if (items.length === 0) {
+      return;
+    }
+
+    let box = document.createElement("div");
+    box.className = "drawer";
+
+    let button = document.createElement("button");
+    button.type = "button";
+    button.className = "drawer-button";
+    button.textContent = drawer.name;
+
+    let panel = document.createElement("div");
+    panel.className = "drawer-panel";
+
+    items.forEach(function (item) {
+      let card = document.createElement("article");
+      card.className = "cloth";
+
+      let img = document.createElement("img");
+      img.src = item.photo;
+      img.alt = item.name;
+
+      let caption = document.createElement("p");
+      caption.textContent = item.name;
+
+      let waterLine = document.createElement("p");
+      waterLine.textContent = waterText(item.water);
+
+      let wornLine = document.createElement("p");
+      wornLine.textContent = "Worn: " + (counts[item.id] || 0);
+
+      card.appendChild(img);
+      card.appendChild(caption);
+      card.appendChild(waterLine);
+
+      if (typeof item.price === "number") {
+        let priceLine = document.createElement("p");
+        priceLine.textContent = item.price + " zł";
+        card.appendChild(priceLine);
+      }
+
+      card.appendChild(wornLine);
+
+      let remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", function () {
+        deleteClothes(item.id);
+      });
+      card.appendChild(remove);
+
+      panel.appendChild(card);
+    });
+
+    button.addEventListener("click", function () {
+      box.classList.toggle("open");
+    });
+
+    box.appendChild(button);
+    box.appendChild(panel);
+    list.appendChild(box);
   });
 
-  showPlanner();
-  showImpact();
+  showWaterTotal();
+  showPriceTotal();
+  showRarely(counts);
 }
 
-function addOneWear(id) {
-  const wardrobe = loadWardrobe();
+function showWaterTotal() {
+  let totalEl = document.getElementById("water_total");
 
-  wardrobe.forEach((item) => {
-    if (item.id === id) {
-      item.timesWorn = (item.timesWorn || 0) + 1;
-    }
-  });
-
-  saveWardrobe(wardrobe);
-}
-
-function showImpact() {
-  const statsBox = document.getElementById("impactStats");
-  const rarelyBox = document.getElementById("rarelyUsedList");
-  const wardrobe = loadWardrobe();
-
-  let totalWater = 0;
-  let totalPrice = 0;
-  let pricedCount = 0;
-
-  wardrobe.forEach((item) => {
-    totalWater += item.waterLiters || 0;
-    if (item.price !== null && item.price !== undefined) {
-      totalPrice += item.price;
-      pricedCount += 1;
-    }
-  });
-
-  statsBox.innerHTML =
-    '<div class="stat-box"><p>Items</p><strong>' + wardrobe.length + "</strong></div>" +
-    '<div class="stat-box"><p>Water to produce</p><strong>' + totalWater + " L</strong></div>" +
-    '<div class="stat-box"><p>Wardrobe value</p><strong>' +
-      (pricedCount === 0 ? "—" : totalPrice + " zł") +
-    "</strong></div>";
-
-  const rarelyUsed = wardrobe.filter((item) => (item.timesWorn || 0) < RARELY_USED_MAX);
-
-  rarelyBox.innerHTML = "";
-
-  if (wardrobe.length === 0) {
-    rarelyBox.innerHTML = '<p class="empty-state">Add clothes to see which ones you rarely wear.</p>';
+  if (!totalEl) {
     return;
   }
 
-  if (rarelyUsed.length === 0) {
-    rarelyBox.innerHTML = '<p class="empty-state">You are wearing your clothes often. Nothing unused right now.</p>';
+  let total = 0;
+
+  clothes.forEach(function (item) {
+    if (typeof item.water === "number") {
+      total = total + item.water;
+    }
+  });
+
+  totalEl.textContent = "Total water: " + total + " L";
+}
+
+function deleteClothes(id) {
+  let item = findClothes(id);
+  let name = item ? item.name : "this item";
+
+  if (!confirm("Delete " + name + "?")) {
     return;
   }
 
-  rarelyUsed.forEach((item) => {
-    const worn = item.timesWorn || 0;
-    const card = document.createElement("article");
-    card.className = "item-card";
-    card.innerHTML =
-      '<img src="' + item.photo + '" alt="' + item.name + '">' +
-      '<div class="item-card-body">' +
-        "<h3>" + item.name + "</h3>" +
-        "<p>Worn " + worn + " time" + (worn === 1 ? "" : "s") + "</p>" +
-        "<p>Consider reusing, selling, or donating.</p>" +
-      "</div>";
-    rarelyBox.appendChild(card);
+  clothes = clothes.filter(function (piece) {
+    return piece.id !== id;
   });
-}
+  localStorage.setItem("wearme-clothes", JSON.stringify(clothes));
 
-function deleteItem(id) {
-  const wardrobe = loadWardrobe().filter((item) => item.id !== id);
-  saveWardrobe(wardrobe);
+  Object.keys(plan).forEach(function (day) {
+    let dayPlan = plan[day] || {};
 
-  const plan = loadPlan();
-  DAYS.forEach((day) => {
-    OUTFIT_SLOTS.forEach((slot) => {
-      if (plan[day.id][slot.id] === id) {
-        plan[day.id][slot.id] = null;
+    Object.keys(dayPlan).forEach(function (slot) {
+      if (dayPlan[slot] === id) {
+        dayPlan[slot] = null;
       }
     });
   });
-  savePlan(plan);
 
+  savePlan();
+  refreshPlanner();
   showWardrobe();
 }
 
-function emptyDayOutfit() {
-  return {
-    top: null,
-    bottom: null,
-    outerwear: null,
-    accessories: null,
-  };
-}
+function refreshPlanner() {
+  let week = document.getElementById("week_plan");
 
-function emptyPlan() {
-  return {
-    monday: emptyDayOutfit(),
-    tuesday: emptyDayOutfit(),
-    wednesday: emptyDayOutfit(),
-    thursday: emptyDayOutfit(),
-    friday: emptyDayOutfit(),
-    saturday: emptyDayOutfit(),
-    sunday: emptyDayOutfit(),
-  };
-}
-
-function loadPlan() {
-  const saved = localStorage.getItem(PLAN_KEY);
-  if (!saved) {
-    return emptyPlan();
-  }
-
-  const parsed = JSON.parse(saved);
-  const plan = emptyPlan();
-
-  DAYS.forEach((day) => {
-    const savedDay = parsed[day.id];
-    if (!savedDay || Array.isArray(savedDay)) {
-      return;
-    }
-    plan[day.id] = {
-      top: savedDay.top || null,
-      bottom: savedDay.bottom || null,
-      outerwear: savedDay.outerwear || null,
-      accessories: savedDay.accessories || null,
-    };
-  });
-
-  return plan;
-}
-
-function savePlan(plan) {
-  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
-}
-
-function itemsForSlot(wardrobe, slot) {
-  return wardrobe.filter((item) => slot.categories.indexOf(item.categoryId) !== -1);
-}
-
-function setupPlanner() {
-  const planner = document.getElementById("weekPlanner");
-
-  planner.addEventListener("change", (event) => {
-    const select = event.target.closest("[data-slot]");
-    if (!select) {
-      return;
-    }
-
-    const plan = loadPlan();
-    const dayId = select.dataset.day;
-    const slotId = select.dataset.slot;
-    const previousId = plan[dayId][slotId];
-    const nextId = select.value === "" ? null : select.value;
-
-    plan[dayId][slotId] = nextId;
-    savePlan(plan);
-
-    if (nextId && nextId !== previousId) {
-      addOneWear(nextId);
-    }
-
-    showWardrobe();
-  });
-
-  showPlanner();
-}
-
-function slotSelectHtml(dayId, slot, wardrobe, chosenId) {
-  const items = itemsForSlot(wardrobe, slot);
-  const emptyText = slot.optional ? "None — skip this" : "Choose one";
-  const chosen = wardrobe.find((item) => item.id === chosenId);
-  const slotClass = chosen ? "outfit-slot outfit-slot--chosen" : "outfit-slot";
-
-  let html =
-    '<div class="' + slotClass + '">' +
-      "<label>" + slot.label + "</label>" +
-      '<div class="outfit-pick">' +
-        '<select data-day="' + dayId + '" data-slot="' + slot.id + '">' +
-          '<option value="">' + emptyText + "</option>";
-
-  items.forEach((item) => {
-    const selected = item.id === chosenId ? " selected" : "";
-    html += '<option value="' + item.id + '"' + selected + ">" + item.name + "</option>";
-  });
-
-  html += "</select>";
-
-  if (chosen) {
-    html += '<img src="' + chosen.photo + '" alt="">';
-  }
-
-  html += "</div></div>";
-  return html;
-}
-
-function showPlanner() {
-  const planner = document.getElementById("weekPlanner");
-  const wardrobe = loadWardrobe();
-  const plan = loadPlan();
-
-  planner.innerHTML = "";
-
-  if (wardrobe.length === 0) {
-    planner.innerHTML = '<p class="empty-state">Add clothes first, then you can plan outfits for the week.</p>';
+  if (!week) {
     return;
   }
 
-  DAYS.forEach((day) => {
-    const dayCard = document.createElement("div");
-    dayCard.className = "day-card";
-    const outfit = plan[day.id];
+  week.querySelectorAll(".day").forEach(function (dayBox) {
+    let nameEl = dayBox.querySelector("p");
 
-    let slotsHtml = "";
-    OUTFIT_SLOTS.forEach((slot) => {
-      slotsHtml += slotSelectHtml(day.id, slot, wardrobe, outfit[slot.id]);
+    if (!nameEl) {
+      return;
+    }
+
+    let dayName = nameEl.textContent;
+
+    dayBox.querySelectorAll(".place").forEach(function (button) {
+      let slot = button.dataset.slot;
+      let savedId = plan[dayName] && plan[dayName][slot];
+      showChoice(button, findClothes(savedId));
+    });
+  });
+}
+
+function showPriceTotal() {
+  let totalEl = document.getElementById("price_total");
+
+  if (!totalEl) {
+    return;
+  }
+
+  let total = 0;
+
+  clothes.forEach(function (item) {
+    if (typeof item.price === "number") {
+      total = total + item.price;
+    }
+  });
+
+  totalEl.textContent = "Total price: " + total + " zł";
+}
+
+function wearCounts() {
+  let counts = {};
+
+  clothes.forEach(function (item) {
+    counts[item.id] = 0;
+  });
+
+  Object.keys(plan).forEach(function (day) {
+    let seen = {};
+    let dayPlan = plan[day] || {};
+
+    Object.keys(dayPlan).forEach(function (slot) {
+      let id = dayPlan[slot];
+
+      if (!id || seen[id]) {
+        return;
+      }
+
+      seen[id] = true;
+
+      if (counts[id] === undefined) {
+        counts[id] = 0;
+      }
+
+      counts[id] = counts[id] + 1;
+    });
+  });
+
+  return counts;
+}
+
+function showRarely(counts) {
+  let box = document.getElementById("rarely_used");
+
+  if (!box) {
+    return;
+  }
+
+  box.innerHTML = "";
+
+  if (clothes.length === 0) {
+    box.textContent = "Add clothes to see what you rarely wear.";
+    return;
+  }
+
+  let rare = clothes.filter(function (item) {
+    return (counts[item.id] || 0) < 3;
+  });
+
+  if (rare.length === 0) {
+    box.textContent = "Every item has been worn at least 3 times.";
+    return;
+  }
+
+  rare.forEach(function (item) {
+    let line = document.createElement("p");
+    line.textContent = item.name + " — Worn: " + (counts[item.id] || 0);
+    box.appendChild(line);
+  });
+}
+
+let plan = {};
+
+let SLOT_CATEGORIES = {
+  Top: ["Tops", "t-shirts", "Longsleeves", "Hoodies"],
+  Bottom: ["Bottoms", "Jeans", "Shorts", "Skirts"],
+  Outerwear: ["Outerwear", "Hoodies"],
+  Accessory: ["Accessories", "bags"]
+};
+
+function ensureIds() {
+  let changed = false;
+
+  clothes.forEach(function (item, index) {
+    if (!item.id) {
+      item.id = "c" + index + "-" + Date.now();
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    localStorage.setItem("wearme-clothes", JSON.stringify(clothes));
+  }
+}
+
+function loadPlan() {
+  let savedPlan = localStorage.getItem("wearme-week-plan");
+
+  if (savedPlan) {
+    plan = JSON.parse(savedPlan);
+  }
+}
+
+function savePlan() {
+  localStorage.setItem("wearme-week-plan", JSON.stringify(plan));
+}
+
+function findClothes(id) {
+  let found = null;
+
+  clothes.forEach(function (item) {
+    if (item.id === id) {
+      found = item;
+    }
+  });
+
+  return found;
+}
+
+function clothesForSlot(slot) {
+  let allowed = SLOT_CATEGORIES[slot] || [];
+
+  return clothes.filter(function (item) {
+    return allowed.indexOf(item.category) !== -1;
+  });
+}
+
+function showChoice(button, item) {
+  button.innerHTML = "";
+
+  if (!item) {
+    button.textContent = button.dataset.slot;
+    return;
+  }
+
+  let img = document.createElement("img");
+  img.src = item.photo;
+  img.alt = item.name;
+  button.appendChild(img);
+}
+
+function openPicker(picker, dayName, slot, button) {
+  picker.innerHTML = "";
+
+  let title = document.createElement("p");
+  title.textContent = dayName + ": choose a " + slot.toLowerCase();
+  picker.appendChild(title);
+
+  let matches = clothesForSlot(slot);
+
+  if (matches.length === 0) {
+    let empty = document.createElement("p");
+    empty.textContent = "No clothes in this group yet. Add them in the wardrobe.";
+    picker.appendChild(empty);
+    return;
+  }
+
+  matches.forEach(function (item) {
+    let choice = document.createElement("button");
+    choice.type = "button";
+    choice.className = "choice";
+
+    let img = document.createElement("img");
+    img.src = item.photo;
+    img.alt = item.name;
+    choice.appendChild(img);
+
+    choice.addEventListener("click", function () {
+      if (!plan[dayName]) {
+        plan[dayName] = {};
+      }
+      plan[dayName][slot] = item.id;
+      savePlan();
+      showChoice(button, item);
+      picker.innerHTML = "";
+      showWardrobe();
     });
 
-    dayCard.innerHTML = "<h3>" + day.label + "</h3>" + '<div class="slot-list">' + slotsHtml + "</div>";
-    planner.appendChild(dayCard);
+    picker.appendChild(choice);
+  });
+
+  let clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "choice-clear";
+  clear.textContent = "Clear";
+  clear.addEventListener("click", function () {
+    if (plan[dayName]) {
+      plan[dayName][slot] = null;
+    }
+    savePlan();
+    showChoice(button, null);
+    picker.innerHTML = "";
+    showWardrobe();
+  });
+  picker.appendChild(clear);
+}
+
+function setupPlanner() {
+  let planner = document.querySelector(".planner");
+  let week = document.getElementById("week_plan");
+
+  if (!planner || !week) {
+    return;
+  }
+
+  let picker = document.createElement("div");
+  picker.id = "picker";
+  planner.insertBefore(picker, week);
+
+  week.querySelectorAll(".day").forEach(function (dayBox) {
+    let nameEl = dayBox.querySelector("p");
+
+    if (!nameEl) {
+      return;
+    }
+
+    let dayName = nameEl.textContent;
+
+    dayBox.querySelectorAll(".place").forEach(function (button) {
+      let slot = button.textContent.trim();
+      button.dataset.slot = slot;
+
+      button.addEventListener("click", function () {
+        openPicker(picker, dayName, slot, button);
+      });
+
+      let savedId = plan[dayName] && plan[dayName][slot];
+      let item = findClothes(savedId);
+
+      if (item) {
+        showChoice(button, item);
+      }
+    });
   });
 }
